@@ -526,50 +526,6 @@ ${exInput(e, drafts[e.id])}
     if (!ev.target.closest("textarea, input")) ev.preventDefault();
   });
 
-  /* ---------------- hero playground ---------------- */
-  function hero() {
-    const F = C.figs.hero,
-      M = A.parseModel(F.model),
-      I = A.makeInstance(M, F.inst);
-    const box = $("#pg-graph"),
-      out = $("#pg-out"),
-      inp = $("#pg-in");
-    $("#pg-model").innerHTML = R.highlight(F.model, userDefs);
-    const draw = () => {
-      const src = inp.value.trim();
-      let hl = null,
-        msg = "";
-      if (src) {
-        try {
-          const v = A.evaluate(A.parseExpr(src), I);
-          if (v instanceof A.Rel) {
-            hl = [v];
-            msg = `<code>${esc(src)}</code> = <b>${esc(A.relStr(v))}</b>`;
-          } else msg = `<code>${esc(src)}</code> is <b>${v}</b>`;
-        } catch (e) {
-          msg = `<span class="err">${esc(e.message)}</span>`;
-        }
-      } else msg = "Type an expression or formula, or pick one below.";
-      box.innerHTML = R.drawInstance(M, I, {
-        hl,
-        hlOverlay: hl && hl[0].arity === 2,
-        hlLabel: "result",
-        w: 400,
-        h: 260,
-      });
-      out.innerHTML = msg;
-    };
-    inp.addEventListener("input", draw);
-    $("#pg-chips").addEventListener("click", (ev) => {
-      const b = ev.target.closest("button");
-      if (b) {
-        inp.value = b.textContent;
-        draw();
-      }
-    });
-    draw();
-  }
-
   /* ---------------- section tests ---------------- */
   const secById = (id) => C.sections.find((s) => s.id === id);
   function renderTestCard(sid) {
@@ -870,7 +826,6 @@ ${x.r.ok ? "" : `<button class="btn ghost sm rsol" type="button">Show a solution
     collectDefs();
     nav();
     renderSections();
-    hero();
     enhance($("#refs"));
     if (location.hash) {
       const el = document.getElementById(location.hash.slice(1));

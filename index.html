@@ -219,6 +219,14 @@
       .hero h1 {
         font-size: clamp(36px, 5.4vw, 56px);
         letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 0.3em;
+      }
+      .hero h1 img {
+        width: 1.25em;
+        height: 1.25em;
+        flex: none;
       }
       .hero .lead {
         font-size: clamp(17px, 1.6vw, 19px);
@@ -264,75 +272,60 @@
         text-decoration: underline;
         text-decoration-color: var(--mag);
       }
-      .pg {
+      .ad {
         background: var(--bg);
         border-radius: 16px;
-        padding: 16px;
+        padding: clamp(20px, 3vw, 32px);
         box-shadow:
           0 1px 0 var(--line),
           0 18px 40px -24px rgba(19, 36, 46, 0.5);
       }
-      .pg h2 {
-        font-size: 20px;
-        margin-bottom: 4px;
+      .ad-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 14px;
       }
-      .pg p {
-        margin: 0 0 10px;
-        font-size: 14.5px;
+      .ad-head img {
+        width: 72px;
+        height: 72px;
+        flex: none;
+      }
+      .ad-by {
+        margin: 0;
+        font-size: 15px;
         color: var(--muted);
       }
-      .pg .mrow {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 8px;
+      .ad h2 {
+        font-size: clamp(26px, 3vw, 34px);
       }
-      #pg-model {
-        margin: 0;
-        font-size: 12.5px;
-        background: var(--panel);
-        padding: 8px 10px;
-        border-radius: 8px;
-        white-space: pre-wrap;
+      .ad p {
+        margin: 0 0 14px;
       }
-      #pg-in {
-        width: 100%;
-        font-size: 16px;
-        padding: 12px 14px;
-        border: 2px solid var(--ink);
-        border-radius: 10px;
-        background: var(--bg);
-        color: var(--ink);
-      }
-      #pg-out {
-        min-height: 1.6em;
-        font-size: 15px;
-        margin: 8px 0;
-      }
-      #pg-out .err {
-        color: var(--mag);
-      }
-      #pg-chips {
+      .ad-links {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
+        margin: 18px 0 20px;
       }
-      #pg-chips button {
-        font:
-          13px "Overpass Mono",
-          monospace;
-        background: var(--panel);
-        color: var(--ink);
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        padding: 6px 10px;
-        min-height: 34px;
-        cursor: pointer;
+      .ad-links a {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
       }
-      #pg-chips button:hover {
-        border-color: var(--mag);
+      .ad-links .tt {
+        background: #6d49b4;
+        border-color: #6d49b4;
       }
-      #pg-graph .lst {
-        display: none;
+      .ad-fb {
+        margin: 0 !important;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .ad-fb a {
+        color: var(--mag);
+        font-weight: 600;
       }
       @media (max-width: 860px) {
         .hero .wrap {
@@ -394,33 +387,17 @@
         }
       }
     </style>
-    <style>
-      .topbar {
-        background: var(--deep);
-        color: #e9f1ec;
-        font-size: 14.5px;
-        padding: 9px 0;
-      }
-      .topbar a {
-        color: #ff8cc6;
-        font-weight: 600;
-      }
-    </style>
-    <div class="topbar">
-      <div class="wrap">
-        Got any feedback or changes you'd like to see?
-        <a
-          href="https://www.nadavmoscovici.com/pages/aboutme.html#contact"
-          target="_blank"
-          rel="noopener"
-          >Contact Me</a
-        >
-      </div>
-    </div>
     <header class="hero">
       <div class="wrap">
         <div>
-          <h1>Alloy masterclass</h1>
+          <h1>
+            <img
+              src="resources/icons/logo.svg"
+              alt=""
+              width="70"
+              height="70"
+            />TiTilda - Learn&nbsp;Alloy
+          </h1>
           <p class="lead">
             Learn to model software structures and behaviour in <b>Alloy 6</b>,
             then prove you can: every chapter ends in exercises that are graded
@@ -429,36 +406,62 @@
           </p>
           <ol id="sec-list"></ol>
         </div>
-        <div class="pg" aria-label="Relational playground">
-          <h2>Try it: a family as relations</h2>
-          <p>
-            Each arrow is a tuple of <code>parent</code>, pointing from child to
-            parent. Type an expression to see its value drawn on the graph.
-          </p>
-          <div class="mrow">
-            <pre id="pg-model"></pre>
-            <input
-              id="pg-in"
-              value="Ann.parent.parent"
-              aria-label="Alloy expression"
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
+        <aside class="ad" aria-labelledby="ad-h">
+          <div class="ad-head">
+            <img
+              src="resources/icons/titilda.svg"
+              alt="TiTilda logo"
+              width="72"
+              height="72"
             />
+            <div>
+              <p class="ad-by">Brought to you by</p>
+              <h2 id="ad-h">TiTilda</h2>
+            </div>
           </div>
-          <div id="pg-out" aria-live="polite"></div>
-          <div id="pg-graph"></div>
-          <div id="pg-chips">
-            <button type="button">Ann.parent</button
-            ><button type="button">Ann.^parent</button
-            ><button type="button">parent.parent</button
-            ><button type="button">~parent</button
-            ><button type="button">Person - Person.parent</button
-            ><button type="button">parent.Eve</button
-            ><button type="button">{p: Person | no p.parent}</button
-            ><button type="button">all p: Person | p not in p.^parent</button>
+          <p>
+            TiTilda is a wild team of software engineering students from
+            Politecnico di Milano. Since 2022 we have been building free tools
+            by students, for students, from <b>Appunti</b>, our free university
+            notes, to this Alloy masterclass.
+          </p>
+          <p>
+            Our goal is simple: a community where students collaborate, learn
+            and grow together.
+          </p>
+          <div class="ad-links">
+            <a
+              class="btn tt"
+              href="https://www.titilda.org/"
+              target="_blank"
+              rel="noopener"
+              >Visit titilda.org</a
+            >
+            <a
+              class="btn ghost"
+              href="https://appunti.titilda.org/"
+              target="_blank"
+              rel="noopener"
+              >Appunti</a
+            >
+            <a
+              class="btn ghost"
+              href="https://github.com/titilda"
+              target="_blank"
+              rel="noopener"
+              >GitHub</a
+            >
           </div>
-        </div>
+          <p class="ad-fb">
+            Got any feedback or changes you'd like to see?
+            <a
+              href="https://www.nadavmoscovici.com/pages/aboutme.html#contact"
+              target="_blank"
+              rel="noopener"
+              >Contact Me</a
+            >
+          </p>
+        </aside>
       </div>
     </header>
     <nav class="top" aria-label="Sections">
