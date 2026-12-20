@@ -58,6 +58,37 @@
     return out;
   }
 
+  // closeness scores (0..1) used for partial credit in section tests
+  function jaccardAdd(acc, u, r) {
+    let common = 0;
+    if (u instanceof A.Rel) for (const t of u.tuples) if (r.has(t)) common++;
+    const us = u instanceof A.Rel ? u.size : 0;
+    acc.inter += common;
+    acc.union += us + r.size - common;
+  }
+  const jaccard = (acc) => (acc.union ? acc.inter / acc.union : 1);
+  // balanced agreement on cases that should be accepted vs rejected, rescaled so that guessing (always true / always false) scores 0
+  function balanced(tAgree, tTot, fAgree, fTot) {
+    const parts = [];
+    if (tTot) parts.push(tAgree / tTot);
+    if (fTot) parts.push(fAgree / fTot);
+    if (!parts.length) return 1;
+    const b = parts.reduce((x, y) => x + y, 0) / parts.length;
+    return parts.length === 2 ? Math.max(0, (b - 0.5) * 2) : b;
+  }
+
+  // Matthews correlation between the learner's and the reference's true/false answers, clipped at 0:
+  // not fooled by cases that are easy to agree on (e.g. a guard that rarely holds)
+  function mcc(tA, tN, fA, fN) {
+    const TP = tA,
+      FN = tN - tA,
+      TN = fA,
+      FP = fN - fA;
+    if (!tN || !fN) return balanced(tA, tN, fA, fN);
+    const d = Math.sqrt((TP + FP) * (TP + FN) * (TN + FP) * (TN + FN));
+    return d ? Math.max(0, (TP * TN - FP * FN) / d) : 0;
+  }
+
   function strip(src) {
     return src
       .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -85,6 +116,7 @@
       msgs: [esc(e.message)],
       kindErr: true,
       what,
+      score: 0,
     };
   }
   function esc(s) {
@@ -177,17 +209,19 @@
           return { same };
         });
         if (mm) msgs.unshift(mm);
-        return { ok: false, verdict: "Wrong arity", msgs };
+        return { ok: false, verdict: "Wrong arity", msgs, score: 0 };
       }
       userVals.push(v);
       if (firstBad < 0 && v.key() !== refVals[j].key()) firstBad = j;
     }
     const rule = rulesCheck(ex, src);
     if (firstBad < 0) {
-      if (rule.length) return { ok: false, verdict: "Almost", msgs: rule };
+      if (rule.length)
+        return { ok: false, verdict: "Almost", msgs: rule, score: 0.9 };
       return {
         ok: true,
         verdict: "Correct",
+        score: 1,
         msgs: [
           `Your expression matched the reference on all ${P.length} test instances.`,
         ],
@@ -220,12 +254,15 @@
       msgs.push(
         `Should not be there: <code>${esc(extra.map((t) => t.join("→")).join(", "))}</code>`,
       );
+    const acc = { inter: 0, union: 0 };
+    for (let j = 0; j < P.length; j++) jaccardAdd(acc, userVals[j], refVals[j]);
     return {
       ok: false,
       verdict: "Not quite",
       msgs: msgs.concat(rule),
       inst,
       M,
+      score: jaccard(acc),
     };
   }
 
@@ -268,10 +305,12 @@
     }
     const rule = rulesCheck(ex, src);
     if (bad < 0) {
-      if (rule.length) return { ok: false, verdict: "Almost", msgs: rule };
+      if (rule.length)
+        return { ok: false, verdict: "Almost", msgs: rule, score: 0.9 };
       return {
         ok: true,
         verdict: "Correct",
+        score: 1,
         msgs: [
           `Your constraint agreed with the reference on all ${idx.length} test instances (${Math.min(T.length, 90)} that should be accepted, ${Math.min(F.length, 90)} that should be rejected).`,
         ],
@@ -297,6 +336,19 @@
         : "Your constraint is <b>too weak</b>: it accepts the instance below, which breaks the requirement and should be rejected.",
     );
     if (ex.explainBad) msgs.push(ex.explainBad);
+    let tA = 0,
+      tN = 0,
+      fA = 0,
+      fN = 0;
+    for (const j of idx) {
+      if (refVals[j]) {
+        tN++;
+        if (uv[j]) tA++;
+      } else {
+        fN++;
+        if (!uv[j]) fA++;
+      }
+    }
     return {
       ok: false,
       verdict: "Not quite",
@@ -304,6 +356,7 @@
       inst: P[bad],
       M,
       accept: refVals[bad],
+      score: balanced(tA, tN, fA, fN),
     };
   }
 
@@ -364,64 +417,78 @@
     const P = pool(ex)
       .slice()
       .sort((a, b) => sizeOf(a) - sizeOf(b));
-    let checked = 0;
-    for (const inst of P) {
+    let checked = 0,
+      first = null;
+    let tA = 0,
+      tN = 0,
+      fA = 0,
+      fN = 0;
+    const acc = { inter: 0, union: 0 };
+    scan: for (const inst of P) {
       for (let t = 0; t < inst.L; t++) {
-        let bad = null,
-          err = null;
         const combos = [];
         enumerateParams(refDef.ps, inst, rDefs, t, combos);
         for (const env of combos) {
           const args = flatNames(refDef.ps).map((n) => env[n]);
           const r = evalSafe(() => callWith(name, args, inst, uDefs, t));
-          if (r.e) {
-            err = r.e;
-            break;
-          }
+          if (r.e) return errResult(r.e);
           const refV = callWith(name, args, inst, rDefs, t);
           checked++;
-          const eq =
-            typeof refV === "boolean"
-              ? r.v === refV
-              : r.v instanceof A.Rel && r.v.key() === refV.key();
-          if (!eq) {
-            bad = { env, args, refV, got: r.v };
-            break;
+          let eq;
+          if (typeof refV === "boolean") {
+            eq = r.v === refV;
+            if (refV) {
+              tN++;
+              if (eq) tA++;
+            } else {
+              fN++;
+              if (eq) fA++;
+            }
+          } else {
+            eq = r.v instanceof A.Rel && r.v.key() === refV.key();
+            jaccardAdd(acc, r.v, refV);
           }
-        }
-        if (err) return errResult(err);
-        if (bad) {
-          const argTxt = `${name}[${bad.args.map((a) => a.tuples.map((x) => x.join("→")).join(" + ") || "none").join(", ")}]`;
-          const msgs = [];
-          if (isFun)
-            msgs.push(
-              `Calling <code>${esc(argTxt)}</code>${inst.L > 1 ? ` at state ${t}` : ""} on the instance below should return <code>${esc(A.relStr(bad.refV))}</code> but yours returns <code>${esc(A.relStr(bad.got))}</code>.`,
-            );
-          else
-            msgs.push(
-              `On the instance below, <code>${esc(argTxt)}</code>${inst.L > 1 ? ` at state ${t}` : ""} should be <b>${bad.refV}</b> but yours is <b>${bad.got}</b>.`,
-            );
-          if (ex.explainBad) msgs.push(ex.explainBad);
-          const mm = (ex.mistakes || []).find((m) =>
-            sameBehaviour(m.a, M, P, name, refDef, uDefs, rDefs),
-          );
-          if (mm) msgs.unshift(mm.msg);
-          return {
-            ok: false,
-            verdict: "Not quite",
-            msgs: msgs.concat(rulesCheck(ex, src)),
-            inst,
-            M,
-            stateHint: inst.L > 1 ? t : null,
-          };
+          if (!eq && !first) first = { inst, t, args, refV, got: r.v };
+          if (checked >= 4000) break scan;
         }
       }
     }
+    const score = isFun ? jaccard(acc) : mcc(tA, tN, fA, fN);
+    if (first) {
+      const { inst, t } = first,
+        bad = first;
+      const argTxt = `${name}[${bad.args.map((a) => a.tuples.map((x) => x.join("→")).join(" + ") || "none").join(", ")}]`;
+      const msgs = [];
+      if (isFun)
+        msgs.push(
+          `Calling <code>${esc(argTxt)}</code>${inst.L > 1 ? ` at state ${t}` : ""} on the instance below should return <code>${esc(A.relStr(bad.refV))}</code> but yours returns <code>${esc(A.relStr(bad.got))}</code>.`,
+        );
+      else
+        msgs.push(
+          `On the instance below, <code>${esc(argTxt)}</code>${inst.L > 1 ? ` at state ${t}` : ""} should be <b>${bad.refV}</b> but yours is <b>${bad.got}</b>.`,
+        );
+      if (ex.explainBad) msgs.push(ex.explainBad);
+      const mm = (ex.mistakes || []).find((m) =>
+        sameBehaviour(m.a, M, P, name, refDef, uDefs, rDefs),
+      );
+      if (mm) msgs.unshift(mm.msg);
+      return {
+        ok: false,
+        verdict: "Not quite",
+        msgs: msgs.concat(rulesCheck(ex, src)),
+        inst,
+        M,
+        stateHint: inst.L > 1 ? t : null,
+        score: Math.min(score, 0.99),
+      };
+    }
     const rule = rulesCheck(ex, src);
-    if (rule.length) return { ok: false, verdict: "Almost", msgs: rule };
+    if (rule.length)
+      return { ok: false, verdict: "Almost", msgs: rule, score: 0.9 };
     return {
       ok: true,
       verdict: "Correct",
+      score: 1,
       msgs: [
         `Your ${isFun ? "function" : "predicate"} matched the reference in ${checked} test cases over ${P.length} instances.`,
       ],
@@ -533,10 +600,20 @@
       msgs.push(
         m + (key && why[key] ? ` <span class="why">${why[key]}</span>` : ""),
       );
+    let items = 0,
+      good = 0,
+      extras = 0;
+    const tallyLater = [];
+    const tally = (before) => {
+      items++;
+      if (msgs.length === before) good++;
+    };
     for (const s of E.sigs) {
       const u = ub[s.name];
+      const before = msgs.length;
       if (!u) {
         add(`Missing signature <code>${s.name}</code>.`, s.name);
+        items += 1 + s.fields.length;
         continue;
       }
       if (s.abstract !== u.abstract)
@@ -570,13 +647,17 @@
           `<code>${s.name}</code> should ${s.isVar ? "" : "not "}be a <code>var</code> signature.`,
           s.name,
         );
+      tally(before);
       for (const f of s.fields) {
+        const fb = msgs.length;
         const got = uf[f.name];
+        if (got) tallyLater.push(fb);
         if (!got) {
           add(
             `Missing field <code>${f.name}</code> in <code>${s.name}</code>.`,
             f.name,
           );
+          items++;
           continue;
         }
         if (got.s !== s.name)
@@ -596,28 +677,36 @@
             `Field <code>${f.name}</code> should ${f.isVar ? "" : "not "}be <code>var</code>.`,
             f.name,
           );
+        tally(tallyLater.pop());
       }
     }
     for (const s of U.sigs)
-      if (!eb[s.name])
+      if (!eb[s.name]) {
         add(`Signature <code>${s.name}</code> is not needed here.`);
+        extras++;
+      }
     const efn = new Set();
     for (const s of E.sigs) for (const f of s.fields) efn.add(f.name);
     for (const n in uf)
-      if (!efn.has(n))
+      if (!efn.has(n)) {
         add(`Field <code>${n}</code> is not part of the requested model.`);
+        extras++;
+      }
     if (!msgs.length)
       return {
         ok: true,
         verdict: "Correct",
+        score: 1,
         msgs: [
           "Every signature, multiplicity and field matches the specification.",
         ],
       };
+    const score = items ? Math.max(0, (good - extras) / items) : 0;
     return {
       ok: false,
       verdict: `${msgs.length} problem${msgs.length > 1 ? "s" : ""} found`,
       msgs,
+      score,
     };
   }
   function pretty(c) {
@@ -641,6 +730,7 @@
       return {
         ok: true,
         verdict: "Correct",
+        score: 1,
         msgs: [o.why || ex.explain || ""].filter(Boolean),
       };
     return {
@@ -649,6 +739,7 @@
       msgs: [o.why || "This option does not satisfy the requirement."],
       right,
       explain: ex.explain,
+      score: 0,
     };
   }
 

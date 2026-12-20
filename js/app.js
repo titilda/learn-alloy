@@ -12,7 +12,10 @@
     2: ["Practice", "●●○"],
     3: ["Challenge", "●●●"],
   };
-  const HINT_COST = 3,
+  // max points of a test question after 0, 1, 2 or 3 hints; wrong answers earn partial credit up to 90% of the cap
+  const HINT_CAPS = [10, 7, 6, 5],
+    MAX_HINTS = 3,
+    PARTIAL_MAX = 0.9,
     PER_Q = 10,
     TEST_SIZE = 10;
 
@@ -141,6 +144,24 @@
     for (const e of s.test)
       EX[e.id] = Object.assign(e, { sec: s.id, isTest: true });
   }
+  for (const id in EX)
+    EX[id].hints = [EX[id].hint]
+      .concat((C.extraHints && C.extraHints[id]) || [])
+      .filter(Boolean)
+      .slice(0, MAX_HINTS);
+  const hintCount = (v) => Math.min(MAX_HINTS, +v || 0); // older saved tests stored true/1 for "hint used"
+  const capFor = (n) => HINT_CAPS[hintCount(n)];
+  const hintsHTML = (e, n) =>
+    e.hints
+      .slice(0, n)
+      .map((h, i) => `<p><b>Hint ${i + 1}.</b> ${h}</p>`)
+      .join("");
+  // points for one test answer: full cap if right, else the closeness percentage of the cap (at most 90%), floored
+  const pointsFor = (r, nHints) => {
+    const cap = capFor(nHints);
+    const pct = r.ok ? 1 : Math.min(Math.max(r.score || 0, 0), PARTIAL_MAX);
+    return Math.floor(cap * pct + 1e-9);
+  };
 
   /* ---------------- glossary of user-defined preds/funs (from snippets) ---------------- */
   const userDefs = {};
@@ -210,8 +231,8 @@
 <div class="exh"><span class="lv">${lv}</span><span class="dif" aria-label="difficulty ${e.level} of 3">${dots}</span><span class="kd">${{ mc: "multiple choice", expr: "expression", formula: "constraint", para: "predicate / function", sig: "declarations" }[e.kind]}</span><span class="done">Solved</span></div>
 <div class="q">${e.q}</div>${modelBlock(e)}
 ${exInput(e, drafts[e.id])}
-<div class="act"><button class="btn chk" type="button">Check answer</button><button class="btn ghost hnt" type="button">Hint</button><button class="btn ghost sol" type="button" hidden>Show a solution</button>${e.kind !== "mc" ? '<span class="kb">Ctrl + Enter to check</span>' : ""}</div>
-<div class="hint" hidden><b>Hint.</b> ${e.hint || ""}</div>
+<div class="act"><button class="btn chk" type="button">Check answer</button><button class="btn ghost hnt" type="button">Hint 1 of ${e.hints.length}</button><button class="btn ghost sol" type="button" hidden>Show a solution</button>${e.kind !== "mc" ? '<span class="kb">Ctrl + Enter to check</span>' : ""}</div>
+<div class="hint" hidden></div>
 <div class="fb" hidden aria-live="polite"></div>
 <div class="solbox" hidden></div></div>`;
   }
@@ -222,6 +243,8 @@ ${exInput(e, drafts[e.id])}
       .join("")}</ul>`;
     if (e.kind === "mc" && !r.ok && r.explain)
       h += `<p class="muted">${r.explain}</p>`;
+    if (!r.ok && e.kind !== "mc" && typeof r.score === "number" && !r.kindErr)
+      h += `<p class="close">Closeness to a correct answer: <b>${Math.floor(r.score * 100)}%</b></p>`;
     if (r.inst && r.M) {
       const lbl =
         e.kind === "formula"
@@ -318,8 +341,17 @@ ${exInput(e, drafts[e.id])}
     const card = t.closest(".ex");
     if (card && t.closest(".chk")) runCheck(card);
     else if (card && t.closest(".hnt")) {
-      const h = $(".hint", card);
-      h.hidden = !h.hidden;
+      const e = EX[card.dataset.id],
+        h = $(".hint", card),
+        btn = t.closest(".hnt");
+      const n = Math.min(e.hints.length, (+card.dataset.hints || 0) + 1);
+      card.dataset.hints = n;
+      h.hidden = false;
+      h.innerHTML = hintsHTML(e, n);
+      if (n >= e.hints.length) {
+        btn.disabled = true;
+        btn.textContent = "No more hints";
+      } else btn.textContent = `Hint ${n + 1} of ${e.hints.length}`;
     } else if (card && t.closest(".sol")) {
       const b = $(".solbox", card);
       b.hidden = !b.hidden;
@@ -553,8 +585,8 @@ ${exInput(e, drafts[e.id])}
       : 0;
     el.innerHTML = `<div class="tc">
   <div><h3>Section test: ${s.title.split(":")[0]}</h3>
-  <p>${n} hard questions drawn at random from a pool of ${s.test.length}, so each attempt is different. Every question is worth ${PER_Q} points; opening a hint costs ${HINT_COST} of them. Your answers are saved on this device as you type, so you can leave and come back. The test is graded only when you press <b>Hand in</b>.</p>
-  ${st ? `<p class="inprog">Test in progress: ${answered} of ${st.ids.length} answered, ${Object.keys(st.hints).length} hint${Object.keys(st.hints).length === 1 ? "" : "s"} used.</p>` : ""}
+  <p>${n} hard questions drawn at random from a pool of ${s.test.length}, so each attempt is different. Every question is worth ${PER_Q} points, and an answer that is wrong but close still earns part of them. Each question has up to ${MAX_HINTS} hints: the first caps it at ${HINT_CAPS[1]} points, the second at ${HINT_CAPS[2]}, the third at ${HINT_CAPS[3]}. Your answers are saved on this device as you type, so you can leave and come back. The test is graded only when you press <b>Hand in</b>.</p>
+  ${st ? `<p class="inprog">Test in progress: ${answered} of ${st.ids.length} answered, ${hintTotal(st)} hint${hintTotal(st) === 1 ? "" : "s"} used.</p>` : ""}
   <div class="tbtn">${st ? `<button class="btn big" data-resume="${sid}" type="button">Resume test</button>` : `<button class="btn big" data-start="${sid}" type="button">Start test</button>`}</div></div>
   <div class="hist"><h4>Your past grades</h4>${
     hist.length
@@ -570,6 +602,8 @@ ${exInput(e, drafts[e.id])}
   }</div>
 </div>`;
   }
+  const hintTotal = (st) =>
+    Object.values(st.hints || {}).reduce((s, v) => s + hintCount(v), 0);
   function shuffle(a) {
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -617,9 +651,9 @@ ${exInput(e, drafts[e.id])}
     const a = cur.ids.filter(
         (i) => cur.ans[i] != null && String(cur.ans[i]).trim() !== "",
       ).length,
-      h = Object.keys(cur.hints).length;
+      h = hintTotal(cur);
     $("#ov-stat").textContent =
-      `${a} of ${cur.ids.length} answered · ${h} hint${h === 1 ? "" : "s"} used (−${h * HINT_COST} pts)`;
+      `${a} of ${cur.ids.length} answered · ${h} hint${h === 1 ? "" : "s"} used`;
   }
   function openTest(sid) {
     cur = Store.get("test_" + sid);
@@ -633,20 +667,41 @@ ${exInput(e, drafts[e.id])}
 <div class="handin"><button class="btn big" id="ov-hand2" type="button">Hand in the test</button></div></div></div>
 <div class="dlg" id="dlg" hidden></div>`;
     enhance(ov);
+    $$(".tq", ov).forEach(paintHints);
     updateTestHead();
     $("#ov-body").scrollTop = 0;
     ov.querySelector(".ovc").scrollTop = 0;
     $("#ov-close").focus();
   }
   function testQ(id, i) {
-    const e = EX[id],
-      used = !!cur.hints[id];
-    return `<div class="tq" data-q="${id}"><div class="tqh"><span class="tqn">Question ${i + 1}</span><span class="pts">${used ? `${PER_Q - HINT_COST}` : PER_Q} points</span>
-<button class="help${used ? " used" : ""}" type="button" aria-label="Show a hint (costs ${HINT_COST} points)" title="Hint (costs ${HINT_COST} points)">?</button></div>
+    const e = EX[id];
+    return `<div class="tq" data-q="${id}"><div class="tqh"><span class="tqn">Question ${i + 1}</span><span class="pts"></span></div>
 <div class="q">${e.q}</div>${modelBlock(e)}
 ${exInput(e, cur.ans[id], { order: cur.ord[id], name: "t-" + id, tid: "t-" + id })}
-<div class="thint"${used ? "" : " hidden"}><b>Hint.</b> ${e.hint}</div>
-<div class="tconf" hidden>Show the hint? This question will then be worth ${PER_Q - HINT_COST} instead of ${PER_Q} points. <button class="btn sm" data-hy type="button">Show hint</button> <button class="btn ghost sm" data-hn type="button">Cancel</button></div></div>`;
+<div class="thint" hidden></div>
+<div class="thr"><button class="btn ghost sm thb" type="button"></button></div>
+<div class="tconf" hidden><span></span> <button class="btn sm" data-hy type="button">Show hint</button> <button class="btn ghost sm" data-hn type="button">Cancel</button></div></div>`;
+  }
+  // refresh a test question's points label, hint list and hint button from the saved hint count
+  function paintHints(q) {
+    const id = q.dataset.q,
+      e = EX[id],
+      n = hintCount(cur.hints[id]),
+      total = e.hints.length;
+    $(".pts", q).textContent = n
+      ? `max ${capFor(n)} points · ${n} hint${n === 1 ? "" : "s"} used`
+      : `${PER_Q} points`;
+    const box = $(".thint", q);
+    box.hidden = !n;
+    box.innerHTML = hintsHTML(e, n);
+    const b = $(".thb", q);
+    if (n >= total) {
+      b.disabled = true;
+      b.textContent = "No more hints";
+    } else {
+      b.disabled = false;
+      b.textContent = `Show hint ${n + 1} of ${total} (max ${capFor(n + 1)} points)`;
+    }
   }
   ov.addEventListener("input", (ev) => {
     const q = ev.target.closest(".tq");
@@ -668,17 +723,20 @@ ${exInput(e, cur.ans[id], { order: cur.ord[id], name: "t-" + id, tid: "t-" + id 
   ov.addEventListener("click", (ev) => {
     const t = ev.target,
       q = t.closest(".tq");
-    if (t.closest(".help") && q) {
-      if (cur.hints[q.dataset.q]) {
-        const h = $(".thint", q);
-        h.hidden = !h.hidden;
-      } else $(".tconf", q).hidden = false;
+    if (t.closest(".thb") && q) {
+      const n = hintCount(cur.hints[q.dataset.q]);
+      const c = $(".tconf", q);
+      $("span", c).textContent =
+        `Show hint ${n + 1}? This question will then be worth at most ${capFor(n + 1)} points instead of ${capFor(n)}.`;
+      c.hidden = false;
     } else if (t.closest("[data-hy]") && q) {
-      cur.hints[q.dataset.q] = 1;
+      const id = q.dataset.q;
+      cur.hints[id] = Math.min(
+        EX[id].hints.length,
+        hintCount(cur.hints[id]) + 1,
+      );
       $(".tconf", q).hidden = true;
-      $(".thint", q).hidden = false;
-      $(".help", q).classList.add("used");
-      $(".pts", q).textContent = `${PER_Q - HINT_COST} points`;
+      paintHints(q);
       saveTest();
     } else if (t.closest("[data-hn]") && q) $(".tconf", q).hidden = true;
     else if (t.closest("#ov-close")) closeTest();
@@ -725,21 +783,23 @@ ${exInput(e, cur.ans[id], { order: cur.ord[id], name: "t-" + id, tid: "t-" + id 
         a == null || String(a).trim() === ""
           ? { ok: false, verdict: "Not answered", msgs: [] }
           : K.check(e, a);
-      const hint = !!cur.hints[id];
+      const nh = hintCount(cur.hints[id]);
       return {
         id,
         e,
         a,
         r,
-        hint,
-        pts: r.ok ? (hint ? PER_Q - HINT_COST : PER_Q) : 0,
+        nh,
+        pts: pointsFor(r, nh),
+        noHintPts: pointsFor(r, 0),
       };
     });
     const max = PER_Q * res.length,
       got = res.reduce((s, x) => s + x.pts, 0);
     const score = Math.round((100 * got) / max);
     const correct = res.filter((x) => x.r.ok).length,
-      hints = res.filter((x) => x.hint).length;
+      partial = res.filter((x) => !x.r.ok && x.pts > 0).length,
+      hints = res.reduce((s, x) => s + x.nh, 0);
     const hk = "hist_" + cur.sid,
       H = Store.get(hk) || { list: [] };
     H.list.push({ score, at: Date.now(), correct, n: res.length, hints });
@@ -747,12 +807,13 @@ ${exInput(e, cur.ans[id], { order: cur.ord[id], name: "t-" + id, tid: "t-" + id 
     Store.set(hk, H);
     Store.del("test_" + cur.sid);
     cur.done = true;
-    const lostHints = res.filter((x) => x.hint && x.r.ok).length * HINT_COST;
+    const lostHints = res.reduce((s, x) => s + (x.noHintPts - x.pts), 0);
     ov.querySelector(".ovh").innerHTML =
       `<div class="wrap ovhi"><div><b>Results</b> · ${secById(cur.sid).title}</div><div class="ovb"><button class="btn" id="res-close" type="button">Close test</button></div></div>`;
     $("#ov-body").innerHTML =
       `<div class="score"><div class="big">${score}<span>/100</span></div><div class="sbars">
 <div><span>Correct answers</span><div class="bar"><i style="width:${(100 * correct) / res.length}%"></i></div><b>${correct} of ${res.length}</b></div>
+<div><span>Partly right</span><div class="bar p"><i style="width:${(100 * partial) / res.length}%"></i></div><b>${partial} of ${res.length}</b></div>
 <div><span>Points lost to hints</span><div class="bar h"><i style="width:${(100 * lostHints) / max}%"></i></div><b>${lostHints} of ${max}</b></div>
 <div><span>Points earned</span><div class="bar"><i style="width:${(100 * got) / max}%"></i></div><b>${got} of ${max}</b></div></div>
 <p class="muted">${score >= 90 ? "Excellent: you have this section down." : score >= 70 ? "Solid. Review the questions you missed below." : score >= 50 ? "Getting there. Revisit the chapters linked from the questions you missed." : "Worth another pass through this section\u2019s chapters before the next attempt."}</p></div>
@@ -761,7 +822,7 @@ ${res
     (
       x,
       i,
-    ) => `<div class="rq ${x.r.ok ? "good" : "bad"}"><div class="tqh"><span class="tqn">Question ${i + 1}</span><span class="pts">${x.pts} / ${PER_Q}${x.hint ? ` · hint used (−${HINT_COST})` : ""}</span></div>
+    ) => `<div class="rq ${x.r.ok ? "good" : x.pts > 0 ? "part" : "bad"}"><div class="tqh"><span class="tqn">Question ${i + 1}</span><span class="pts">${x.pts} / ${PER_Q}${!x.r.ok && x.pts > 0 ? ` · partial credit (${Math.floor(x.r.score * 100)}% close)` : ""}${x.nh ? ` · ${x.nh} hint${x.nh === 1 ? "" : "s"} (max ${capFor(x.nh)})` : ""}</span></div>
 <div class="q">${x.e.q}</div>
 ${x.e.kind === "mc" ? `<p><b>Your answer:</b> ${x.a != null ? x.e.options[+x.a].t : "<i>none</i>"}</p>` : x.a ? `<p><b>Your answer:</b></p>${codeBlock(String(x.a))}` : "<p><b>Your answer:</b> <i>none</i></p>"}
 <div class="fb">${feedbackHTML(x.e, x.r)}</div>

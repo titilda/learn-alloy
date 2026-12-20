@@ -3,9 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="/resources/icons/favicon.svg?v=2" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/resources/icons/favicon.svg?v=2"
+    />
     <title>TiTilda - Learn Alloy</title>
     <meta
+      name="claude:search"
       content="An interactive masterclass for the Alloy 6 modelling language, from signatures and relations to quantifiers, predicates, assertions and temporal logic. Each chapter has diagrams, code with hover explanations, graded exercises that pinpoint mistakes on counterexample instances, and randomised section tests with hints, saved progress and a grade out of 100. Styled like a survey map with relation graphs."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -152,6 +157,9 @@
       }
       .bar.h i {
         background: var(--brown);
+      }
+      .bar.p i {
+        background: color-mix(in srgb, var(--mag) 45%, var(--line));
       }
       @media (prefers-reduced-motion: reduce) {
         *,
@@ -361,6 +369,29 @@
         }
       }
     </style>
+    <style>
+      .topbar {
+        background: var(--deep);
+        color: #e9f1ec;
+        font-size: 14.5px;
+        padding: 9px 0;
+      }
+      .topbar a {
+        color: #ff8cc6;
+        font-weight: 600;
+      }
+    </style>
+    <div class="topbar">
+      <div class="wrap">
+        Got any feedback or changes you'd like to see?
+        <a
+          href="https://www.nadavmoscovici.com/pages/aboutme.html#contact"
+          target="_blank"
+          rel="noopener"
+          >Contact Me</a
+        >
+      </div>
+    </div>
     <header class="hero">
       <div class="wrap">
         <div>
@@ -706,6 +737,27 @@
         border-radius: 8px;
         padding: 10px 12px;
         font-size: 15px;
+      }
+      .hint p,
+      .thint p {
+        margin: 0 0 6px;
+      }
+      .hint p:last-child,
+      .thint p:last-child {
+        margin-bottom: 0;
+      }
+      .hnt:disabled,
+      .thb:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .close {
+        margin: 8px 0 0;
+        font-size: 14.5px;
+        color: var(--muted);
+      }
+      .close b {
+        color: var(--ink);
       }
       .fb {
         margin-top: 12px;
@@ -1273,6 +1325,9 @@
       .rq.bad {
         border-color: color-mix(in srgb, var(--mag) 45%, var(--line));
       }
+      .rq.part {
+        border-color: color-mix(in srgb, var(--brown) 45%, var(--line));
+      }
       .tqh {
         display: flex;
         align-items: center;
@@ -1287,26 +1342,14 @@
         font-size: 14px;
         margin-right: auto;
       }
-      .help {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        border: 2px solid var(--ink);
-        background: var(--bg);
-        color: var(--ink);
-        font:
-          800 18px Overpass,
-          sans-serif;
-        cursor: pointer;
+      .tconf[hidden] {
+        display: none;
       }
-      .help:hover {
-        border-color: var(--mag);
-        color: var(--mag);
-      }
-      .help.used {
-        background: var(--brown);
-        border-color: var(--brown);
-        color: #fff;
+      .thr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
       }
       .tconf {
         margin-top: 10px;
@@ -1452,6 +1495,7 @@
     <script src="js/content-0.js"></script>
     <script src="js/content-1.js"></script>
     <script src="js/content-2.js"></script>
+    <script src="js/content-hints.js"></script>
     <script src="js/checker.js"></script>
     <script src="js/render.js"></script>
     <script src="js/app.js"></script>
