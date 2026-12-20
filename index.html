@@ -216,8 +216,13 @@
         padding-bottom: clamp(28px, 5vw, 48px);
         align-items: center;
       }
+      .hero .wrap > div:first-child {
+        container-type: inline-size;
+      }
       .hero h1 {
         font-size: clamp(36px, 5.4vw, 56px);
+        /* logo + one-line title is about 13.2em wide: shrink to fit the column */
+        font-size: min(56px, 7.5cqi);
         letter-spacing: -0.01em;
         display: flex;
         align-items: center;
@@ -227,6 +232,11 @@
         width: 1.25em;
         height: 1.25em;
         flex: none;
+      }
+      .hero h1 span {
+        /* Overpass caps sit 0.1em above the middle of the line: nudge them down to line up with the logo */
+        position: relative;
+        top: 0.1em;
       }
       .hero .lead {
         font-size: clamp(17px, 1.6vw, 19px);
@@ -390,13 +400,13 @@
     <header class="hero">
       <div class="wrap">
         <div>
-          <h1>
+          <h1 id="TTAMC-Hero">
             <img
               src="resources/icons/logo.svg"
               alt=""
               width="70"
               height="70"
-            />TiTilda - Learn&nbsp;Alloy
+            /><span>TiTilda Alloy Masterclass</span>
           </h1>
           <p class="lead">
             Learn to model software structures and behaviour in <b>Alloy 6</b>,
@@ -472,6 +482,10 @@
     </nav>
 
     <style>
+      #TTAMC-Hero{
+        white-space: nowrap;
+        
+      }
       .sec {
         padding-bottom: 0;
       }
