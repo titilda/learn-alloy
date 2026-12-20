@@ -963,6 +963,15 @@ ${x.r.ok ? "" : `<button class="btn ghost sm rsol" type="button">Show a solution
   }
 
   /* ---------------- boot ---------------- */
+  // Every visit starts at the top of the page ("Pick Up Where You Left Off" takes you onwards from there):
+  // no restoring the old scroll position on reload, and no jumping to a #section left in the address.
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  function toTop() {
+    if (location.hash)
+      history.replaceState(null, "", location.pathname + location.search);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }
+  window.addEventListener("load", toTop, { once: true });
   function start(data) {
     if (data && data.drafts) drafts = Object.assign(drafts, data.drafts);
     collectDefs();
@@ -970,10 +979,7 @@ ${x.r.ok ? "" : `<button class="btn ghost sm rsol" type="button">Show a solution
     renderSections();
     renderResume();
     enhance($("#refs"));
-    if (location.hash) {
-      const el = document.getElementById(location.hash.slice(1));
-      if (el) el.scrollIntoView();
-    }
+    toTop();
     // reopen a test the viewer had open when the page reloaded
     if (data && data.openTest && Store.get("test_" + data.openTest))
       openTest(data.openTest);
