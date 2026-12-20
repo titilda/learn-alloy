@@ -195,3 +195,20 @@ nav.top .wrap {
 #TTAMC-Hero {
   white-space: nowrap;
 }
+
+// "Pick Up Where You Left Off" button under the section list
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 22px;
+}
+.resume[hidden] {
+  display: none;
+}
+.resume span {
+  flex: 1 1 14em;
+  font-size: 14.5px;
+  color: var(--muted);
+}

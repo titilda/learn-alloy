@@ -253,3 +253,57 @@ footer li {
 footer p {
   max-width: 70ch;
 }
+
+// Grade bands. --gc-l is the shade used on light backgrounds, --gc-d on dark ones.
+.g-red {
+  --gc-l: #c62828;
+  --gc-d: #ff6b6b;
+}
+.g-pink {
+  --gc-l: #ad1457;
+  --gc-d: #f06292;
+}
+.g-yellow {
+  --gc-l: #8a6a00;
+  --gc-d: #ffd54a;
+}
+.g-green {
+  --gc-l: #2e7d32;
+  --gc-d: #6fcf74;
+}
+.g-bright {
+  --gc-l: #0b8a33;
+  --gc-d: #3ee874;
+}
+.g-gold {
+  --gc-l: #9a6f00;
+  --gc-d: #f5c542;
+}
+.grade-c,
+.score .big.grade-c {
+  color: light-dark(var(--gc-l), var(--gc-d));
+}
+.testband .grade-c {
+  color: var(--gc-d);
+}
+.score .big.g-gold {
+  background: linear-gradient(180deg, #f7d774, #c8961c 60%, #f2c94c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.score .big.g-gold span {
+  -webkit-text-fill-color: var(--muted);
+}
+.grade-l {
+  margin: 0;
+  font-size: 17px;
+}
+.grade-l .grade-c {
+  font-weight: 800;
+}
+.hist li em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 14px;
+}

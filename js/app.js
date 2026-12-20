@@ -135,6 +135,32 @@
     }, 400);
   };
 
+  /* ---------------- answered exercises and the last activity ---------------- */
+  // Every checked exercise is saved with its answer and whether it was right (cookies, mirrored to
+  // local storage), and so is the most recent activity, which the "Pick Up Where You Left Off" button uses.
+  const answered = (Store.get("answers") || { m: {} }).m;
+  for (const id in answered)
+    if (drafts[id] == null) drafts[id] = answered[id].a;
+  const markLast = (rec) => Store.set("last", rec); // {type: "ex", id} | {type: "test", sid} | {type: "graded", sid, score}
+
+  /* ---------------- grades ---------------- */
+  const PASS = 60;
+  const GRADE_BANDS = [
+    { max: 40, cls: "g-red", label: "Might wanna revise before moving on" },
+    { max: 59, cls: "g-pink", label: "Almost there, just a few more things" },
+    {
+      max: 69,
+      cls: "g-yellow",
+      label: "You\u2019ve got the concept, can you do better?",
+    },
+    { max: 89, cls: "g-green", label: "Close to the top, but not quite there" },
+    { max: 99, cls: "g-bright", label: "A true expert" },
+    { max: 100, cls: "g-gold", label: "Master" },
+  ];
+  const bandFor = (score) =>
+    GRADE_BANDS.find((b) => score <= b.max) ||
+    GRADE_BANDS[GRADE_BANDS.length - 1];
+
   /* ---------------- index of exercises ---------------- */
   const EX = {};
   for (const s of C.sections) {
@@ -325,6 +351,10 @@ ${exInput(e, drafts[e.id])}
     const e = EX[card.dataset.id];
     const v = readInput(card, e);
     const r = K.check(e, v);
+    answered[e.id] = { a: v, ok: !!r.ok };
+    Store.set("answers", { m: answered });
+    markLast({ type: "ex", id: e.id });
+    renderResume();
     const fb = $(".fb", card);
     fb.hidden = false;
     fb.innerHTML = feedbackHTML(e, r);
@@ -551,7 +581,7 @@ ${exInput(e, drafts[e.id])}
           .reverse()
           .map(
             (h) =>
-              `<li><b>${h.score}</b><span>/100</span><small>${new Date(h.at).toLocaleDateString()} · ${h.correct}/${h.n} correct · ${h.hints} hint${h.hints === 1 ? "" : "s"}</small></li>`,
+              `<li class="${bandFor(h.score).cls}"><b class="grade-c">${h.score}</b><span>/100</span><em class="grade-c">${bandFor(h.score).label}</em><small>${new Date(h.at).toLocaleDateString()} · ${h.correct}/${h.n} correct · ${h.hints} hint${h.hints === 1 ? "" : "s"}</small></li>`,
           )
           .join("")}</ol>`
       : '<p class="muted">No graded attempts yet.</p>'
@@ -596,11 +626,16 @@ ${exInput(e, drafts[e.id])}
   let cur = null,
     saveT = 0;
   function saveTest() {
-    if (!cur) return;
+    if (!cur || cur.done) return; // a handed-in test is never saved again
     Store.set("test_" + cur.sid, cur);
-    $("#ov-saved").textContent =
-      "Saved " +
-      new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const saved = $("#ov-saved");
+    if (saved)
+      saved.textContent =
+        "Saved " +
+        new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
     updateTestHead();
   }
   function updateTestHead() {
@@ -614,6 +649,7 @@ ${exInput(e, drafts[e.id])}
   function openTest(sid) {
     cur = Store.get("test_" + sid);
     if (!cur) return startTest(sid);
+    markLast({ type: "test", sid });
     const s = secById(sid);
     ov.hidden = false;
     document.body.classList.add("noscroll");
@@ -731,6 +767,7 @@ ${exInput(e, cur.ans[id], { order: cur.ord[id], name: "t-" + id, tid: "t-" + id 
     $("#dlg-yes").focus();
   }
   function handIn() {
+    clearTimeout(saveT); // drop a pending autosave so it can't bring the graded test back
     $("#dlg").hidden = true;
     const res = cur.ids.map((id) => {
       const e = EX[id],
@@ -753,6 +790,8 @@ ${exInput(e, cur.ans[id], { order: cur.ord[id], name: "t-" + id, tid: "t-" + id 
     const max = PER_Q * res.length,
       got = res.reduce((s, x) => s + x.pts, 0);
     const score = Math.round((100 * got) / max);
+    const band = bandFor(score);
+    markLast({ type: "graded", sid: cur.sid, score });
     const correct = res.filter((x) => x.r.ok).length,
       partial = res.filter((x) => !x.r.ok && x.pts > 0).length,
       hints = res.reduce((s, x) => s + x.nh, 0);
@@ -767,12 +806,12 @@ ${exInput(e, cur.ans[id], { order: cur.ord[id], name: "t-" + id, tid: "t-" + id 
     ov.querySelector(".ovh").innerHTML =
       `<div class="wrap ovhi"><div><b>Results</b> · ${secById(cur.sid).title}</div><div class="ovb"><button class="btn" id="res-close" type="button">Close test</button></div></div>`;
     $("#ov-body").innerHTML =
-      `<div class="score"><div class="big">${score}<span>/100</span></div><div class="sbars">
+      `<div class="score"><div class="big grade-c ${band.cls}">${score}<span>/100</span></div><div class="sbars">
 <div><span>Correct answers</span><div class="bar"><i style="width:${(100 * correct) / res.length}%"></i></div><b>${correct} of ${res.length}</b></div>
 <div><span>Partly right</span><div class="bar p"><i style="width:${(100 * partial) / res.length}%"></i></div><b>${partial} of ${res.length}</b></div>
 <div><span>Points lost to hints</span><div class="bar h"><i style="width:${(100 * lostHints) / max}%"></i></div><b>${lostHints} of ${max}</b></div>
 <div><span>Points earned</span><div class="bar"><i style="width:${(100 * got) / max}%"></i></div><b>${got} of ${max}</b></div></div>
-<p class="muted">${score >= 90 ? "Excellent: you have this section down." : score >= 70 ? "Solid. Review the questions you missed below." : score >= 50 ? "Getting there. Revisit the chapters linked from the questions you missed." : "Worth another pass through this section\u2019s chapters before the next attempt."}</p></div>
+<p class="grade-l"><span class="grade-c ${band.cls}">${band.label}</span> <span class="muted">${score >= PASS ? "Passed" : "Not passed yet"} · pass mark ${PASS}</span></p></div>
 ${res
   .map(
     (
@@ -788,6 +827,7 @@ ${x.r.ok ? "" : `<button class="btn ghost sm rsol" type="button">Show a solution
 <div class="handin"><button class="btn big" type="button" data-new="${cur.sid}">Start a new attempt</button></div>`;
     ov.querySelector(".ovc").scrollTop = 0;
     renderTestCard(cur.sid);
+    renderResume();
   }
   ov.addEventListener(
     "click",
@@ -803,6 +843,108 @@ ${x.r.ok ? "" : `<button class="btn ghost sm rsol" type="button">Show a solution
     },
     true,
   );
+
+  /* ---------------- pick up where you left off ---------------- */
+  const shortTitle = (s) => s.title.split(":")[0];
+  function resumeTarget() {
+    let last = Store.get("last");
+    if (!last) {
+      // older visits saved no "last" record: continue after the furthest exercise answered or solved
+      const order = C.sections.flatMap((s) =>
+        s.concepts.flatMap((c) => c.ex.map((e) => e.id)),
+      );
+      const done = order.filter((id) => answered[id] || solved.has(id));
+      if (!done.length) return null;
+      last = { type: "ex", id: done[done.length - 1] };
+    }
+    if (last.type === "test") {
+      const s = secById(last.sid);
+      if (!s) return null;
+      if (Store.get("test_" + last.sid))
+        return {
+          test: last.sid,
+          label: `Back to your unfinished ${shortTitle(s)} test`,
+        };
+      return {
+        el: "test-" + last.sid,
+        label: `The ${shortTitle(s)} section test`,
+      };
+    }
+    if (last.type === "graded") {
+      const i = C.sections.findIndex((s) => s.id === last.sid);
+      if (i < 0) return null;
+      if (last.score >= PASS) {
+        const next = C.sections[i + 1];
+        return next
+          ? { el: next.id, label: `Next: ${next.title}` }
+          : {
+              el: "test-" + last.sid,
+              label:
+                "You\u2019ve passed the last section test: see your grades",
+            };
+      }
+      return {
+        el: C.sections[i].id,
+        label: `Revise ${C.sections[i].title}, then retake its test (you scored ${last.score}, pass mark ${PASS})`,
+      };
+    }
+    const e = EX[last.id];
+    if (!e || !e.concept) return null;
+    const s = secById(e.sec),
+      ci = s.concepts.findIndex((c) => c.id === e.concept),
+      c = s.concepts[ci],
+      xi = c.ex.findIndex((x) => x.id === e.id);
+    if (xi < c.ex.length - 1) {
+      const nx = c.ex[xi + 1];
+      return {
+        el: "ex-" + nx.id,
+        ex: true,
+        label: `Next: the ${LEVEL[nx.level][0].toLowerCase()} exercise in \u201c${c.title}\u201d`,
+      };
+    }
+    // last exercise of the subsection: first one still unanswered here, else the next subsection or the section test
+    const gap = c.ex.find((x) => !answered[x.id] && !solved.has(x.id));
+    if (gap)
+      return {
+        el: "ex-" + gap.id,
+        ex: true,
+        label: `An exercise you skipped in \u201c${c.title}\u201d`,
+      };
+    if (ci < s.concepts.length - 1) {
+      const nc = s.concepts[ci + 1];
+      return { el: nc.id, label: `Next: \u201c${nc.title}\u201d` };
+    }
+    return {
+      el: "test-" + s.id,
+      label: `Next: the ${shortTitle(s)} section test`,
+    };
+  }
+  function renderResume() {
+    const box = $("#resume");
+    if (!box) return;
+    const t = resumeTarget();
+    box.hidden = !t;
+    box.innerHTML = t
+      ? `<button class="btn big" type="button" id="resume-btn">Pick Up Where You Left Off</button><span>${esc(t.label)}</span>`
+      : "";
+  }
+  function goResume() {
+    const t = resumeTarget();
+    if (!t) return;
+    if (t.test) return openTest(t.test);
+    const el = document.getElementById(t.el);
+    if (!el) return;
+    el.scrollIntoView({ block: "start" });
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 1800);
+    const field = t.ex && el.querySelector("textarea, input");
+    if (field) field.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest("#resume-btn")) goResume();
+  });
 
   /* ---------------- nav ---------------- */
   function nav() {
@@ -826,6 +968,7 @@ ${x.r.ok ? "" : `<button class="btn ghost sm rsol" type="button">Show a solution
     collectDefs();
     nav();
     renderSections();
+    renderResume();
     enhance($("#refs"));
     if (location.hash) {
       const el = document.getElementById(location.hash.slice(1));

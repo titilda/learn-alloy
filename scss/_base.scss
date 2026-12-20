@@ -155,3 +155,18 @@ button:focus-visible {
 .noscroll {
   overflow: hidden;
 }
+
+// brief highlight on whatever "Pick Up Where You Left Off" jumps to
+@keyframes flash {
+  from {
+    outline-color: var(--mag);
+  }
+  to {
+    outline-color: transparent;
+  }
+}
+.flash {
+  outline: 3px solid transparent;
+  outline-offset: 4px;
+  animation: flash 1.8s ease-out;
+}
