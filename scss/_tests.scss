@@ -1,0 +1,255 @@
+// Section test band, the test screen and its results, and the footer
+
+.testband {
+  background: var(--deep);
+  color: #e9f1ec;
+  padding: clamp(32px, 5vw, 52px) 0;
+  margin-top: clamp(24px, 4vw, 40px);
+}
+.tc {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 48px);
+}
+.tc h3 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin-bottom: 10px;
+}
+.tc p {
+  max-width: 60ch;
+  color: #c9d6d2;
+}
+.tc p b {
+  color: #fff;
+}
+.inprog {
+  font-weight: 600;
+  color: #ff8cc6 !important;
+}
+.tbtn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.hist h4 {
+  font-size: 15px;
+  margin-bottom: 8px;
+  color: #e3a46f;
+}
+.hist ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.hist li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 6px 0;
+}
+.hist li b {
+  font:
+    800 26px Overpass,
+    sans-serif;
+}
+.hist small {
+  width: 100%;
+  color: #a9bab6;
+}
+.testband .muted {
+  color: #a9bab6;
+}
+@media (max-width: 800px) {
+  .tc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+#overlay[hidden] {
+  display: none;
+}
+.ovh {
+  background: var(--deep);
+  color: #eef4f0;
+  flex: none;
+}
+.ovhi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.ovs {
+  font-size: 13.5px;
+  color: #b8c8c4;
+}
+.ovb {
+  display: flex;
+  gap: 8px;
+}
+.ovh .btn.ghost {
+  color: #eef4f0;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.ovc {
+  flex: 1;
+  overflow: auto;
+  padding: 22px 0 60px;
+}
+.ovc .wrap {
+  max-width: 860px;
+}
+.tq,
+.rq {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.rq.good {
+  border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
+}
+.rq.bad {
+  border-color: color-mix(in srgb, var(--mag) 45%, var(--line));
+}
+.rq.part {
+  border-color: color-mix(in srgb, var(--brown) 45%, var(--line));
+}
+.tqh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.tqn {
+  font-weight: 800;
+}
+.pts {
+  color: var(--muted);
+  font-size: 14px;
+  margin-right: auto;
+}
+.tconf[hidden] {
+  display: none;
+}
+.thr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tconf {
+  margin-top: 10px;
+  background: var(--bad);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.handin {
+  text-align: center;
+  margin: 26px 0;
+}
+.dlg {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 19, 26, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 70;
+}
+.dlg[hidden] {
+  display: none;
+}
+.dlgc {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 22px;
+  max-width: 460px;
+}
+.dlgc h3 {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+.score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.score .big {
+  font:
+    800 clamp(64px, 10vw, 96px)/1 Overpass,
+    sans-serif;
+  color: var(--mag);
+}
+.score .big span {
+  font-size: 0.35em;
+  color: var(--muted);
+}
+.sbars {
+  display: grid;
+  gap: 10px;
+}
+.sbars > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.score p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .score {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sbars > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sbars .bar {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+footer {
+  background: var(--sea);
+  padding: 36px 0 44px;
+  margin-top: 0;
+}
+footer h2 {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+footer ul {
+  margin: 0;
+  padding-left: 20px;
+}
+footer li {
+  margin-bottom: 6px;
+}
+footer p {
+  max-width: 70ch;
+}

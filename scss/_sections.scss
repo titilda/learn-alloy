@@ -1,0 +1,172 @@
+// Section headers, chapters, prose, code blocks, hover info boxes and figures
+
+.sec {
+  padding-bottom: 0;
+}
+.sech {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: clamp(32px, 5vw, 56px) 0 26px;
+}
+.secn {
+  margin: 0 0 8px;
+  color: var(--brown);
+  font-weight: 600;
+}
+.sech h2 {
+  font-size: clamp(30px, 4.2vw, 46px);
+  max-width: 20ch;
+}
+.secb {
+  font-size: 18px;
+  max-width: 46em;
+  margin: 12px 0 18px;
+}
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toc a {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  text-decoration: none;
+  font-size: 14.5px;
+}
+.toc a:hover {
+  border-color: var(--ink);
+}
+.toc a.tt {
+  background: var(--deep);
+  color: #eef4f0;
+  border-color: var(--deep);
+}
+.sp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  max-width: 520px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.con {
+  padding: clamp(32px, 5vw, 52px) 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.con > h3 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin-bottom: 18px;
+}
+.prose {
+  max-width: 70ch;
+}
+.prose p,
+.prose ul {
+  margin: 0 0 14px;
+}
+.prose li {
+  margin-bottom: 6px;
+}
+.exs {
+  padding: 8px 0 24px;
+  max-width: 860px;
+}
+.exs h4 {
+  font-size: 15px;
+  color: var(--brown);
+  margin: 4px 0 10px;
+  font-weight: 800;
+}
+.code {
+  position: relative;
+  margin: 0 0 14px;
+}
+.code pre {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 64px 12px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.cp {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font:
+    600 12px Overpass,
+    sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  opacity: 0.8;
+  min-height: 28px;
+}
+.cp:hover {
+  opacity: 1;
+  border-color: var(--ink);
+}
+.kw {
+  color: var(--brown);
+  font-weight: 600;
+}
+.cm {
+  color: var(--muted);
+  font-style: italic;
+}
+.op {
+  color: var(--mag);
+}
+.nm {
+  color: var(--brown);
+}
+.fn {
+  font-weight: 600;
+}
+.tk {
+  cursor: help;
+  text-decoration: underline dotted
+    color-mix(in srgb, currentColor 55%, transparent);
+  text-underline-offset: 3px;
+  border-radius: 3px;
+}
+.tk:hover {
+  background: color-mix(in srgb, var(--mag) 14%, transparent);
+}
+#tip {
+  position: absolute;
+  z-index: 60;
+  background: var(--deep);
+  color: #eef4f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+}
+#tip p {
+  margin: 6px 0 8px;
+}
+#tip code {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+#tip .tk-l {
+  color: #ff8cc6;
+  font-weight: 600;
+}
+figure {
+  margin: 6px 0 18px;
+}
+figcaption {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 6px;
+}
